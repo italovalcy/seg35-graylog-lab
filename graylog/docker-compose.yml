@@ -2,6 +2,35 @@
 # Recomendado para ambiente de teste/desenvolvimento
 
 services:
+  
+  landing:
+    image: "marquesmarcelo/ubuntu-novnc:latest" 
+    container_name: "landing"
+    hostname: "landing"    
+    ports:
+      - 8080:8080
+      - 5900:5900
+    environment:
+      - DISPLAY=:1
+      - VNC_PASSWORD=rnpesr
+      - VNC_RESOLUTION=1920x1080
+      - NOVNC_PORT=8080
+      - VNC_PORT=5900
+    networks:
+      - graylog
+    restart: "on-failure"
+  
+  ubuntu-linserver:
+    image: "marquesmarcelo/seg35-ubuntu-linserver:latest" 
+    container_name: "ubuntu-linserver"
+    hostname: "ubuntu-linserver"
+    ports:
+      - "3389:389/tcp"   # DataNode API
+      - "2122:22/tcp"   # DataNode API
+    networks:
+      - graylog
+    restart: "on-failure"
+
   # MongoDB - Graylog 7.0 exige MongoDB 7.0 ou superior
   mongodb:
     image: "mongo:7.0"  

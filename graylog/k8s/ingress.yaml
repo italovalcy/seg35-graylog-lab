@@ -1,0 +1,31 @@
+# =============================================================================
+# Ingress — Traefik
+# Publica o serviço landing (noVNC) via entrypoint HTTP do Traefik
+# =============================================================================
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: landing
+  namespace: seg35-user01
+  labels:
+    app.kubernetes.io/name: landing
+    app.kubernetes.io/part-of: graylog-stack
+  annotations:
+    # Entrypoint "web" é o padrão HTTP do Traefik (porta 80).
+    # Se o seu Traefik escuta na 8080, troque por: "web8080" ou o nome configurado.
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: landing.user01.ddns.net
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: landing
+                port:
+                  number: 8080
