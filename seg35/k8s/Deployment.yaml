@@ -4,27 +4,19 @@
 # Inclui: Namespace, ConfigMap, Secret, PVCs, Deployments e Services
 # =============================================================================
 
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: seg35-user01
-
----
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: graylog-config
-  namespace: seg35-user01
+  name: graylog-config-${pod_hash}
   labels:
     app.kubernetes.io/part-of: graylog-stack
 data:
   GRAYLOG_NODE_ID_FILE: "/usr/share/graylog/data/data/node-id"
   GRAYLOG_HTTP_BIND_ADDRESS: "0.0.0.0:9000"
-  GRAYLOG_HTTP_EXTERNAL_URI: "http://graylog.esr.local:9000/"
-  GRAYLOG_MONGODB_URI: "mongodb://mongodb:27017/graylog"
+  GRAYLOG_HTTP_EXTERNAL_URI: "http://graylog-${pod_hash}:9000/"
+  GRAYLOG_MONGODB_URI: "mongodb://mongodb-${pod_hash}:27017/graylog"
   GRAYLOG_DATANODE_NODE_ID_FILE: "/var/lib/graylog-datanode/node-id"
-  GRAYLOG_DATANODE_MONGODB_URI: "mongodb://mongodb:27017/graylog"
+  GRAYLOG_DATANODE_MONGODB_URI: "mongodb://mongodb-${pod_hash}:27017/graylog"
   DISPLAY: ":1"
   VNC_RESOLUTION: "1920x1080"
   NOVNC_PORT: "8080"
@@ -37,8 +29,7 @@ data:
 apiVersion: v1
 kind: Secret
 metadata:
-  name: graylog-secrets
-  namespace: seg35-user01
+  name: graylog-secrets-${pod_hash}
   labels:
     app.kubernetes.io/part-of: graylog-stack
 type: Opaque
@@ -55,8 +46,7 @@ stringData:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: mongodb-data-pvc
-  namespace: seg35-user01
+  name: mongodb-data-pvc-${pod_hash}
   labels:
     app.kubernetes.io/part-of: graylog-stack
 spec:
@@ -70,8 +60,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: mongodb-config-pvc
-  namespace: seg35-user01
+  name: mongodb-config-pvc-${pod_hash}
   labels:
     app.kubernetes.io/part-of: graylog-stack
 spec:
@@ -85,8 +74,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: graylog-datanode-pvc
-  namespace: seg35-user01
+  name: graylog-datanode-pvc-${pod_hash}
   labels:
     app.kubernetes.io/part-of: graylog-stack
 spec:
@@ -100,8 +88,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: graylog-data-pvc
-  namespace: seg35-user01
+  name: graylog-data-pvc-${pod_hash}
   labels:
     app.kubernetes.io/part-of: graylog-stack
 spec:
@@ -119,20 +106,19 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: landing
-  namespace: seg35-user01
+  name: landing-${pod_hash}
   labels:
-    app.kubernetes.io/name: landing
+    app.kubernetes.io/name: landing-${pod_hash}
     app.kubernetes.io/part-of: graylog-stack
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: landing
+      app.kubernetes.io/name: landing-${pod_hash}
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: landing
+        app.kubernetes.io/name: landing-${pod_hash}
     spec:
       containers:
         - name: landing
@@ -148,47 +134,46 @@ spec:
             - name: DISPLAY
               valueFrom:
                 configMapKeyRef:
-                  name: graylog-config
+                  name: graylog-config-${pod_hash}
                   key: DISPLAY
             - name: VNC_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: graylog-secrets
+                  name: graylog-secrets-${pod_hash}
                   key: VNC_PASSWORD
             - name: VNC_RESOLUTION
               valueFrom:
                 configMapKeyRef:
-                  name: graylog-config
+                  name: graylog-config-${pod_hash}
                   key: VNC_RESOLUTION
             - name: NOVNC_PORT
               valueFrom:
                 configMapKeyRef:
-                  name: graylog-config
+                  name: graylog-config-${pod_hash}
                   key: NOVNC_PORT
             - name: VNC_PORT
               valueFrom:
                 configMapKeyRef:
-                  name: graylog-config
+                  name: graylog-config-${pod_hash}
                   key: VNC_PORT
 
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: ubuntu-linserver
-  namespace: seg35-user01
+  name: ubuntu-linserver-${pod_hash}
   labels:
-    app.kubernetes.io/name: ubuntu-linserver
+    app.kubernetes.io/name: ubuntu-linserver-${pod_hash}
     app.kubernetes.io/part-of: graylog-stack
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: ubuntu-linserver
+      app.kubernetes.io/name: ubuntu-linserver-${pod_hash}
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: ubuntu-linserver
+        app.kubernetes.io/name: ubuntu-linserver-${pod_hash}
     spec:
       containers:
         - name: ubuntu-linserver
@@ -205,20 +190,19 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: mongodb
-  namespace: seg35-user01
+  name: mongodb-${pod_hash}
   labels:
-    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/name: mongodb-${pod_hash}
     app.kubernetes.io/part-of: graylog-stack
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: mongodb
+      app.kubernetes.io/name: mongodb-${pod_hash}
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: mongodb
+        app.kubernetes.io/name: mongodb-${pod_hash}
     spec:
       containers:
         - name: mongodb
@@ -235,36 +219,38 @@ spec:
       volumes:
         - name: mongodb-data
           persistentVolumeClaim:
-            claimName: mongodb-data-pvc
+            claimName: mongodb-data-pvc-${pod_hash}
         - name: mongodb-config
           persistentVolumeClaim:
-            claimName: mongodb-config-pvc
+            claimName: mongodb-config-pvc-${pod_hash}
 
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: datanode
-  namespace: seg35-user01
+  name: datanode-${pod_hash}
   labels:
-    app.kubernetes.io/name: datanode
+    app.kubernetes.io/name: datanode-${pod_hash}
     app.kubernetes.io/part-of: graylog-stack
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: datanode
+      app.kubernetes.io/name: datanode-${pod_hash}
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: datanode
+        app.kubernetes.io/name: datanode-${pod_hash}
     spec:
       # memlock ilimitado requer IPC_LOCK; nofile (65536) deve ser configurado
       # no nó via /etc/security/limits.conf ou systemd DefaultLimitNOFILE
+      # graylog/elasticsearch requires higher virtual memory limits to run stably
       initContainers:
-        - name: wait-mongodb
+        - name: init-sysctl-and-wait-mongodb
           image: busybox:1.36
-          command: ["sh", "-c", "until nc -z mongodb 27017; do sleep 2; done"]
+          command: ["sh", "-c", "sysctl -w vm.max_map_count=262144; until nc -z mongodb-${pod_hash} 27017; do sleep 2; done"]
+          securityContext:
+            privileged: true
       containers:
         - name: datanode
           image: graylog/graylog-datanode:7.0
@@ -286,17 +272,17 @@ spec:
             - name: GRAYLOG_DATANODE_NODE_ID_FILE
               valueFrom:
                 configMapKeyRef:
-                  name: graylog-config
+                  name: graylog-config-${pod_hash}
                   key: GRAYLOG_DATANODE_NODE_ID_FILE
             - name: GRAYLOG_DATANODE_PASSWORD_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: graylog-secrets
+                  name: graylog-secrets-${pod_hash}
                   key: GRAYLOG_PASSWORD_SECRET
             - name: GRAYLOG_DATANODE_MONGODB_URI
               valueFrom:
                 configMapKeyRef:
-                  name: graylog-config
+                  name: graylog-config-${pod_hash}
                   key: GRAYLOG_DATANODE_MONGODB_URI
           volumeMounts:
             - name: graylog-datanode
@@ -304,34 +290,33 @@ spec:
       volumes:
         - name: graylog-datanode
           persistentVolumeClaim:
-            claimName: graylog-datanode-pvc
+            claimName: graylog-datanode-pvc-${pod_hash}
 
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: graylog
-  namespace: seg35-user01
+  name: graylog-${pod_hash}
   labels:
-    app.kubernetes.io/name: graylog
+    app.kubernetes.io/name: graylog-${pod_hash}
     app.kubernetes.io/part-of: graylog-stack
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: graylog
+      app.kubernetes.io/name: graylog-${pod_hash}
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: graylog
+        app.kubernetes.io/name: graylog-${pod_hash}
     spec:
       initContainers:
         - name: wait-mongodb
           image: busybox:1.36
-          command: ["sh", "-c", "until nc -z mongodb 27017; do sleep 2; done"]
+          command: ["sh", "-c", "until nc -z mongodb-${pod_hash} 27017; do sleep 2; done"]
         - name: wait-datanode
           image: busybox:1.36
-          command: ["sh", "-c", "until nc -z datanode 9200; do sleep 2; done"]
+          command: ["sh", "-c", "until nc -z datanode-${pod_hash} 8999; do sleep 2; done"]
       containers:
         - name: graylog
           image: graylog/graylog:7.0
@@ -371,32 +356,32 @@ spec:
             - name: GRAYLOG_NODE_ID_FILE
               valueFrom:
                 configMapKeyRef:
-                  name: graylog-config
+                  name: graylog-config-${pod_hash}
                   key: GRAYLOG_NODE_ID_FILE
             - name: GRAYLOG_PASSWORD_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: graylog-secrets
+                  name: graylog-secrets-${pod_hash}
                   key: GRAYLOG_PASSWORD_SECRET
             - name: GRAYLOG_ROOT_PASSWORD_SHA2
               valueFrom:
                 secretKeyRef:
-                  name: graylog-secrets
+                  name: graylog-secrets-${pod_hash}
                   key: GRAYLOG_ROOT_PASSWORD_SHA2
             - name: GRAYLOG_HTTP_BIND_ADDRESS
               valueFrom:
                 configMapKeyRef:
-                  name: graylog-config
+                  name: graylog-config-${pod_hash}
                   key: GRAYLOG_HTTP_BIND_ADDRESS
             - name: GRAYLOG_HTTP_EXTERNAL_URI
               valueFrom:
                 configMapKeyRef:
-                  name: graylog-config
+                  name: graylog-config-${pod_hash}
                   key: GRAYLOG_HTTP_EXTERNAL_URI
             - name: GRAYLOG_MONGODB_URI
               valueFrom:
                 configMapKeyRef:
-                  name: graylog-config
+                  name: graylog-config-${pod_hash}
                   key: GRAYLOG_MONGODB_URI
           volumeMounts:
             - name: graylog-data
@@ -404,7 +389,7 @@ spec:
       volumes:
         - name: graylog-data
           persistentVolumeClaim:
-            claimName: graylog-data-pvc
+            claimName: graylog-data-pvc-${pod_hash}
 
 # =============================================================================
 # Services
@@ -415,15 +400,14 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: landing
-  namespace: seg35-user01
+  name: landing-${pod_hash}
   labels:
-    app.kubernetes.io/name: landing
+    app.kubernetes.io/name: landing-${pod_hash}
     app.kubernetes.io/part-of: graylog-stack
 spec:
   type: NodePort
   selector:
-    app.kubernetes.io/name: landing
+    app.kubernetes.io/name: landing-${pod_hash}
   ports:
     - name: novnc
       port: 8080
@@ -440,15 +424,14 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: ubuntu-linserver
-  namespace: seg35-user01
+  name: ubuntu-linserver-${pod_hash}
   labels:
-    app.kubernetes.io/name: ubuntu-linserver
+    app.kubernetes.io/name: ubuntu-linserver-${pod_hash}
     app.kubernetes.io/part-of: graylog-stack
 spec:
   type: NodePort
   selector:
-    app.kubernetes.io/name: ubuntu-linserver
+    app.kubernetes.io/name: ubuntu-linserver-${pod_hash}
   ports:
     - name: ldap
       port: 389
@@ -464,15 +447,14 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: mongodb
-  namespace: seg35-user01
+  name: mongodb-${pod_hash}
   labels:
-    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/name: mongodb-${pod_hash}
     app.kubernetes.io/part-of: graylog-stack
 spec:
   type: ClusterIP
   selector:
-    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/name: mongodb-${pod_hash}
   ports:
     - name: mongo
       port: 27017
@@ -484,15 +466,14 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: datanode
-  namespace: seg35-user01
+  name: datanode-${pod_hash}
   labels:
-    app.kubernetes.io/name: datanode
+    app.kubernetes.io/name: datanode-${pod_hash}
     app.kubernetes.io/part-of: graylog-stack
 spec:
   type: ClusterIP
   selector:
-    app.kubernetes.io/name: datanode
+    app.kubernetes.io/name: datanode-${pod_hash}
   ports:
     - name: datanode-api
       port: 8999
@@ -513,15 +494,14 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: graylog
-  namespace: seg35-user01
+  name: graylog-${pod_hash}
   labels:
-    app.kubernetes.io/name: graylog
+    app.kubernetes.io/name: graylog-${pod_hash}
     app.kubernetes.io/part-of: graylog-stack
 spec:
   type: NodePort
   selector:
-    app.kubernetes.io/name: graylog
+    app.kubernetes.io/name: graylog-${pod_hash}
   ports:
     - name: beats
       port: 5044
